@@ -66,8 +66,21 @@ details[open]>summary .sl::after{content:'▾'}
 .leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
 
 /* ── main & grid ── */
-#main{flex:1;overflow:auto;padding:10px;position:relative}
-#grid{display:grid;gap:3px}
+#main{flex:1;overflow:auto;padding:10px;position:relative;display:flex;flex-direction:column;gap:6px}
+#grid{display:grid;gap:3px;flex-shrink:0}
+
+/* ── chart text (title / subtitle / caption / credit) ── */
+#chart-header{flex-shrink:0}
+#chart-footer{flex-shrink:0}
+.chart-text{outline:none;border-radius:3px;padding:2px 5px;margin:-2px -5px;
+  transition:background .15s;cursor:text;display:block;white-space:pre-wrap}
+.chart-text:hover{background:rgba(0,0,0,.04)}
+.chart-text:focus{background:rgba(0,0,0,.06)}
+.chart-text:empty::before{content:attr(data-placeholder);color:#ccc;pointer-events:none}
+#chart-title{font-size:19px;font-weight:700;color:#1a1a1a;line-height:1.25;margin-bottom:3px}
+#chart-subtitle{font-size:12px;color:#888;line-height:1.4}
+#chart-caption{font-size:11px;color:#888;line-height:1.5;margin-bottom:2px}
+#chart-credit{font-size:10px;color:#bbb;line-height:1.4}
 .cell{background:#fff;border:1.5px solid #e8e4df;border-radius:4px;
   overflow:hidden;cursor:pointer;transition:box-shadow .15s,opacity .2s,border-color .2s}
 .cell:hover{box-shadow:0 2px 10px rgba(0,0,0,.13);z-index:2;position:relative}
@@ -114,6 +127,13 @@ details[open]>summary .sl::after{content:'▾'}
     <div class="ds-toggle">
       <button id="btn-ers" class="on" onclick="setDataset('ers')">ERS Land Uses</button>
       <button id="btn-hd"  onclick="setDataset('hisdac')">HISDAC</button>
+    </div>
+  </div>
+
+  <div><div class="sl">State labels</div>
+    <div class="seg" id="label-seg">
+      <button class="on" onclick="setLabelMode('abbr')">Abbr (TX)</button>
+      <button onclick="setLabelMode('full')">Full name</button>
     </div>
   </div>
 
@@ -206,7 +226,19 @@ details[open]>summary .sl::after{content:'▾'}
 </div>
 
 <div id="main">
+  <div id="chart-header">
+    <div id="chart-title" class="chart-text" contenteditable spellcheck="false"
+      data-placeholder="Chart title…">US Land Use Over Time</div>
+    <div id="chart-subtitle" class="chart-text" contenteditable spellcheck="false"
+      data-placeholder="Subtitle…">Share of state land area by use category</div>
+  </div>
   <div id="grid"></div>
+  <div id="chart-footer">
+    <div id="chart-caption" class="chart-text" contenteditable spellcheck="false"
+      data-placeholder="Caption…"></div>
+    <div id="chart-credit" class="chart-text" contenteditable spellcheck="false"
+      data-placeholder="Source / credit…">Source: USDA ERS Major Land Uses · HISDAC-US</div>
+  </div>
 </div>
 
 <div id="modal-bg" onclick="if(event.target===this)closeModal()">
@@ -266,7 +298,7 @@ const SCHEMES={
 
 // ─── APP STATE ────────────────────────────────────────────────────────────────
 let DATA=null;
-const S={dataset:'ers',years:[],cats:[],scheme:'tableau',axisMode:'relative'};
+const S={dataset:'ers',years:[],cats:[],scheme:'tableau',axisMode:'relative',labelMode:'abbr'};
 let cellW=90,cellH=90;
 let rules=[],ruleId=0,ruleLogic='any';
 const matchStyle={color:'#e76f51',bw:2.5,opacity:1,bgColor:'#fff3f0',bgAlpha:0};
@@ -302,10 +334,11 @@ function renderChart(svgSel,abbr,w,h,modal){
   if(cw<4||ch<4)return;
 
   // state label
+  const smallLbl=S.labelMode==='full'?stName(abbr):abbr;
   svgSel.append('text').attr('x',w/2).attr('y',modal?20:8)
-    .attr('text-anchor','middle').attr('font-size',modal?14:8)
+    .attr('text-anchor','middle').attr('font-size',modal?14:(S.labelMode==='full'?6.5:8))
     .attr('font-weight','700').attr('fill','#333')
-    .text(modal?stName(abbr):abbr);
+    .text(modal?stName(abbr):smallLbl);
 
   const g=svgSel.append('g').attr('transform',`translate(${ml},${mt})`);
   const xCat=d3.scaleBand().domain(sc).range([0,cw]).paddingInner(.2).paddingOuter(.06);
@@ -375,7 +408,10 @@ function renderChart(svgSel,abbr,w,h,modal){
 // ─── GRID ─────────────────────────────────────────────────────────────────────
 function buildGrid(){
   const main=document.getElementById('main');
-  const W=main.clientWidth-20,H=main.clientHeight-20;
+  const hdr=document.getElementById('chart-header');
+  const ftr=document.getElementById('chart-footer');
+  const W=main.clientWidth-20;
+  const H=main.clientHeight-20-(hdr?hdr.offsetHeight+6:0)-(ftr?ftr.offsetHeight+6:0);
   cellW=Math.max(72,Math.floor((W-NCOLS*3)/NCOLS));
   cellH=Math.max(65,Math.floor((H-NROWS*3)/NROWS));
 
@@ -617,6 +653,12 @@ function setAxisMode(v){
   drawAllCharts();
 }
 
+function setLabelMode(v){
+  S.labelMode=v;
+  document.querySelectorAll('#label-seg button').forEach((b,i)=>b.classList.toggle('on',i===(v==='abbr'?0:1)));
+  drawAllCharts();
+}
+
 function buildCheckboxes(){
   const ds=dsData();
   const allYears=[...new Set(Object.values(ds).flatMap(s=>Object.keys(s.years).map(Number)))].sort((a,b)=>a-b);
@@ -683,24 +725,57 @@ function createAnnotation(x,y,text){
 
 // ─── EXPORT PNG ───────────────────────────────────────────────────────────────
 function exportPNG(){
-  const grid=document.getElementById('grid');
-  const W=grid.scrollWidth,H=grid.scrollHeight;
   const ns='http://www.w3.org/2000/svg';
+  const PAD=16;
+  const titleTxt =document.getElementById('chart-title').textContent.trim();
+  const subtitleTxt=document.getElementById('chart-subtitle').textContent.trim();
+  const captionTxt=document.getElementById('chart-caption').textContent.trim();
+  const creditTxt =document.getElementById('chart-credit').textContent.trim();
+
+  const gridW=cellW*NCOLS+3*(NCOLS-1);
+  const gridH=cellH*NROWS+3*(NROWS-1);
+  const headerH=(titleTxt?24:0)+(subtitleTxt?18:0)+(titleTxt||subtitleTxt?8:0);
+  const footerH=(captionTxt?16:0)+(creditTxt?14:0)+(captionTxt||creditTxt?8:0);
+  const W=gridW+PAD*2,H=gridH+headerH+footerH+PAD*2;
+
   const root=document.createElementNS(ns,'svg');
   root.setAttribute('xmlns',ns);root.setAttribute('width',W);root.setAttribute('height',H);
-  const bg=document.createElementNS(ns,'rect');
-  bg.setAttribute('width',W);bg.setAttribute('height',H);bg.setAttribute('fill','#f0ede8');root.appendChild(bg);
+  const mk=(tag,attrs)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));return el;};
+  root.appendChild(mk('rect',{width:W,height:H,fill:'#f0ede8'}));
+
+  // header text
+  let ty=PAD;
+  if(titleTxt){
+    const t=mk('text',{x:PAD,y:ty+18,'font-family':'system-ui,sans-serif','font-size':19,'font-weight':700,fill:'#1a1a1a'});
+    t.textContent=titleTxt;root.appendChild(t);ty+=24;
+  }
+  if(subtitleTxt){
+    const t=mk('text',{x:PAD,y:ty+13,'font-family':'system-ui,sans-serif','font-size':12,fill:'#888'});
+    t.textContent=subtitleTxt;root.appendChild(t);ty+=18;
+  }
+  if(headerH)ty+=8;
+
+  // grid cells
   Object.entries(GRID).forEach(([abbr,[col,row]])=>{
     const cell=document.getElementById(`cell-${abbr}`);if(!cell)return;
     const svgEl=cell.querySelector('svg');if(!svgEl)return;
-    const cx=col*(cellW+3)+1,cy=row*(cellH+3)+1;
-    const pr=document.createElementNS(ns,'rect');
-    pr.setAttribute('x',cx);pr.setAttribute('y',cy);
-    pr.setAttribute('width',cellW);pr.setAttribute('height',cellH);
-    pr.setAttribute('fill','#fff');pr.setAttribute('rx','3');root.appendChild(pr);
+    const cx=PAD+col*(cellW+3),cy=ty+row*(cellH+3);
+    root.appendChild(mk('rect',{x:cx,y:cy,width:cellW,height:cellH,fill:'#fff',rx:3}));
     const clone=svgEl.cloneNode(true);
     clone.setAttribute('x',cx);clone.setAttribute('y',cy);root.appendChild(clone);
   });
+
+  // footer text
+  let fy=ty+gridH+8;
+  if(captionTxt){
+    const t=mk('text',{x:PAD,y:fy+11,'font-family':'system-ui,sans-serif','font-size':11,fill:'#888'});
+    t.textContent=captionTxt;root.appendChild(t);fy+=16;
+  }
+  if(creditTxt){
+    const t=mk('text',{x:PAD,y:fy+10,'font-family':'system-ui,sans-serif','font-size':10,fill:'#bbb'});
+    t.textContent=creditTxt;root.appendChild(t);
+  }
+
   const str=new XMLSerializer().serializeToString(root);
   const blob=new Blob([str],{type:'image/svg+xml'});
   const url=URL.createObjectURL(blob);
