@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c ' *)",
+      "Bash(mkdir -p /Users/hgorledeenn/Desktop/CJS/0126data_studio/claude-d3-spree/docs)",
+      "Bash(python3 -m http.server 8765)",
+      "Bash(curl -s http://localhost:8765/)",
+      "Bash(curl -s http://localhost:8765/_data.json)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('ERS states:',len\\(d['ers']\\), 'HISDAC states:',len\\(d['hisdac']\\)\\)\")",
+      "Bash(open http://localhost:8765/)",
+      "Bash(curl -I https://cdn.jsdelivr.net/npm/us-atlas@3/states-50m.json)",
+      "Bash(curl -s \"https://cdn.jsdelivr.net/npm/us-atlas@3\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\([k for k in d.get\\('files',{}\\).keys\\(\\) if 'state' in k.lower\\(\\)][:10]\\)\")",
+      "Bash(curl -I \"https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json\")",
+      "Bash(osascript -e 'tell application \"Safari\" to do JavaScript \"location.reload\\(\\)\" in front document')",
+      "Bash(screencapture -x -t png /tmp/carto3.png)",
+      "Bash(curl -s -o us-states.json \"https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json\")",
+      "Bash(osascript -e 'tell application \"Safari\" to do JavaScript \"location.href=\\\\\"http://localhost:8765/\\\\\"\" in front document')",
+      "Bash(screencapture -x -t png /tmp/carto4.png)",
+      "WebSearch",
+      "WebFetch(domain:www.datawrapper.de)",
+      "WebFetch(domain:rdrr.io)",
+      "WebFetch(domain:www.cleanchart.app)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:observablehq.com)",
+      "WebFetch(domain:www.backgroundremover.com)",
+      "WebFetch(domain:gist.github.com)",
+      "WebFetch(domain:www.tableau.com)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8765/)",
+      "Bash(curl -s -o /dev/null -w \" %{http_code}\" http://localhost:8765/_data.json)"
+    ],
+    "additionalDirectories": [
+      "/Users/hgorledeenn/Desktop/CJS/0126data_studio/claude-d3-spree"
+    ]
+  }
+}
