@@ -27,10 +27,14 @@
       "WebFetch(domain:gist.github.com)",
       "WebFetch(domain:www.tableau.com)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8765/)",
-      "Bash(curl -s -o /dev/null -w \" %{http_code}\" http://localhost:8765/_data.json)"
+      "Bash(curl -s -o /dev/null -w \" %{http_code}\" http://localhost:8765/_data.json)",
+      "Bash(touch /Users/hgorledeenn/Desktop/CJS/0126data_studio/claude-d3-spree/docs/.nojekyll)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
     ],
     "additionalDirectories": [
-      "/Users/hgorledeenn/Desktop/CJS/0126data_studio/claude-d3-spree"
+      "/Users/hgorledeenn/Desktop/CJS/0126data_studio/claude-d3-spree",
+      "/Users/hgorledeenn/Desktop/CJS/0126data_studio/claude-d3-spree/docs"
     ]
   }
 }
